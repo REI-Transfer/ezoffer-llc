@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server"
+import config from "@/lib/config"
+import { consentFor } from "@/lib/consent-server"
 
 // Simple in-memory rate limiter (resets on deploy/restart)
 const submissionLog = new Map<string, { count: number; firstSubmit: number }>()
@@ -61,6 +63,11 @@ export async function POST(request: Request) {
 
     // Add server IP to payload
     const payload = { ...data, server_ip: ip }
+    // Proof of the agreement, stamped here and never taken from the browser.
+    delete payload.consent
+    delete payload.consent_token
+    const consent = consentFor(request, ip, config.companyName, data, "complete")
+    if (consent) payload.consent = consent
 
     const webhookUrl = process.env.WEBHOOK_URL
     if (webhookUrl) {
